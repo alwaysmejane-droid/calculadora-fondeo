@@ -215,9 +215,27 @@ section:not([hidden])>*:nth-child(2){animation-delay:.06s}section:not([hidden])>
 <script>
 {
 const $=id=>document.getElementById(id);
-const ACT={fut:[['MNQ · Micro Nasdaq',2,'puntos'],['NQ · Nasdaq',20,'puntos'],['MES · Micro S&P',5,'puntos'],['ES · S&P 500',50,'puntos'],['MYM · Micro Dow',0.5,'puntos'],['YM · Dow',5,'puntos'],['M2K · Micro Russell',5,'puntos'],['RTY · Russell',50,'puntos'],['FDXS · Micro DAX',1.08,'puntos'],['FDXM · Mini DAX',5.4,'puntos'],['FDAX · DAX',27,'puntos'],['MGC · Micro oro',10,'$ de precio'],['GC · Oro',100,'$ de precio'],['SIL · Micro plata',1000,'$ de precio'],['MCL · Micro petróleo',100,'$ de precio'],['CL · Petróleo',1000,'$ de precio'],['M6E · Micro EUR/USD',1.25,'pips'],['6E · EUR/USD',12.5,'pips'],['MBT · Micro Bitcoin',0.1,'$ de precio'],['MET · Micro Ether',0.1,'$ de precio']],
-cfd:[['US100 / NAS100',1,'puntos'],['US500 / SPX500',1,'puntos'],['US30 / DJ30',1,'puntos'],['GER40 / DAX',1.08,'puntos'],['UK100',1.27,'puntos'],['JP225',0.0067,'puntos'],['XAUUSD · Oro',100,'$ de precio'],['XAGUSD · Plata',5000,'$ de precio'],['USOIL · Petróleo',1000,'$ de precio'],['EURUSD',10,'pips'],['GBPUSD',10,'pips'],['AUDUSD',10,'pips'],['USDJPY',6.7,'pips'],['USDCAD',7.3,'pips'],['GBPJPY',6.7,'pips'],['BTCUSD',1,'$ de precio'],['ETHUSD',1,'$ de precio']]};
-const fillAssets=()=>{const a=ACT[$('mkt').value];$('asset').innerHTML=a.map((x,i)=>`<option value="${i}">${x[0]}</option>`).join('')+'<option value="x">Otro…</option>'};
+// [grupo, nombre, $ por unidad de stop y contrato/lote, unidad]. Valores de CFD: los más comunes; si tu bróker usa otro, elige «Otro…»
+const P='puntos',D='$ de precio',PIP='pips';
+const G={fut:[
+['Índices EE. UU.',[['MNQ · Micro Nasdaq',2,P],['NQ · Nasdaq',20,P],['MES · Micro S&P',5,P],['ES · S&P 500',50,P],['MYM · Micro Dow',0.5,P],['YM · Dow',5,P],['M2K · Micro Russell',5,P],['RTY · Russell',50,P]]],
+['Índices Europa/Asia',[['FDXS · Micro DAX',1.08,P],['FDXM · Mini DAX',5.4,P],['FDAX · DAX',27,P],['FESX · Euro Stoxx 50',10.8,P],['NKD · Nikkei (USD)',5,P]]],
+['Metales',[['MGC · Micro oro',10,D],['GC · Oro',100,D],['SIL · Micro plata',1000,D],['SI · Plata',5000,D],['HG · Cobre',25000,D],['PL · Platino',50,D]]],
+['Energía',[['MCL · Micro petróleo',100,D],['CL · Petróleo',1000,D],['QM · Mini petróleo',500,D],['NG · Gas natural',10000,D],['MNG · Micro gas',1000,D]]],
+['Divisas',[['M6E · Micro EUR/USD',1.25,PIP],['6E · EUR/USD',12.5,PIP],['M6B · Micro GBP/USD',0.625,PIP],['6B · GBP/USD',6.25,PIP],['6J · JPY/USD',12.5,PIP],['6A · AUD/USD',10,PIP],['6C · CAD/USD',10,PIP]]],
+['Bonos',[['ZN · Bono 10 años',1000,'puntos (1,00)'],['ZB · Bono 30 años',1000,'puntos (1,00)'],['ZF · Bono 5 años',1000,'puntos (1,00)']]],
+['Agrícolas',[['ZC · Maíz',50,'centavos'],['ZS · Soja',50,'centavos'],['ZW · Trigo',50,'centavos']]],
+['Cripto',[['MBT · Micro Bitcoin',0.1,D],['BTC · Bitcoin',5,D],['MET · Micro Ether',0.1,D],['ETH · Ether',50,D]]]],
+cfd:[
+['Índices',[['US100 / NAS100',1,P],['US500 / SPX500',1,P],['US30 / DJ30',1,P],['US2000 / Russell',1,P],['GER40 / DAX',1.08,P],['UK100',1.27,P],['FRA40',1.08,P],['EU50',1.08,P],['ESP35',1.08,P],['JP225',0.0067,P],['HK50',0.13,P],['AUS200',0.65,P]]],
+['Divisas mayores',[['EURUSD',10,PIP],['GBPUSD',10,PIP],['AUDUSD',10,PIP],['NZDUSD',10,PIP],['USDJPY',6.7,PIP],['USDCAD',7.3,PIP],['USDCHF',11.3,PIP]]],
+['Divisas cruzadas',[['EURJPY',6.7,PIP],['GBPJPY',6.7,PIP],['AUDJPY',6.7,PIP],['EURGBP',12.7,PIP],['EURAUD',6.5,PIP],['GBPAUD',6.5,PIP],['EURCHF',11.3,PIP],['GBPCHF',11.3,PIP],['CADJPY',6.7,PIP],['CHFJPY',6.7,PIP]]],
+['Metales',[['XAUUSD · Oro',100,D],['XAGUSD · Plata',5000,D],['XPTUSD · Platino',100,D],['XCUUSD · Cobre',25000,D]]],
+['Energía',[['USOIL / WTI',1000,D],['UKOIL / Brent',1000,D],['NGAS · Gas natural',10000,D]]],
+['Cripto',[['BTCUSD',1,D],['ETHUSD',1,D],['SOLUSD',1,D],['XRPUSD',1,D],['LTCUSD',1,D],['BNBUSD',1,D],['ADAUSD',1,D],['DOGEUSD',1,D]]],
+['Acciones (1 lote = 1 acción)',[['Acción · cualquiera',1,D]]]]};
+const ACT={};for(const k in G)ACT[k]=G[k].flatMap(([g,l])=>l);
+const fillAssets=()=>{let i=0;$('asset').innerHTML=G[$('mkt').value].map(([g,l])=>`<optgroup label="${g}">`+l.map(x=>`<option value="${i++}">${x[0]}</option>`).join('')+'</optgroup>').join('')+'<option value="x">Otro…</option>'};
 fillAssets();
 const ids=['mkt','asset','size','bal','hoy','dl','ml','ddt','peak','fl','cons','tot','best','obj','mind','days','split','pdays','pdmin','pdone','pmin','pmax','cyc','usd','sl','tp'];
 const ejemplo={};ids.forEach(i=>ejemplo[i]=$(i).value);
