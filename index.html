@@ -328,27 +328,41 @@ function calc(){
 // --- lector de capturas ---
 const num=s=>parseFloat(String(s).replace(/[,](?=\d{3}\b)/g,'').replace(',','.'));
 const pct=l=>{const r=l.match(/(\d+(?:[.,]\d+)?)\s*%/);return r?num(r[1]):null};
-function interpretar(txt){
-  const out={},L=txt.split(/\n+/).map(s=>s.trim()).filter(Boolean),low=t=>t.toLowerCase();
+function interpretar(txt0){
+  // 2026-12-03: texto sin acentos y en minusculas; reglas en ingles y en espanol, tolerante a fallos del lector
+  const out={},norm=t=>t.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const txt=norm(txt0),L=txt.split(/\n+/).map(x=>x.trim()).filter(Boolean);
   const set=(k,v)=>{if(v!=null&&isFinite(v)&&out[k]==null)out[k]=v};
-  L.forEach((l,i)=>{const t=low(l),nx=L[i+1]||'',p=pct(l)??(/%/.test(nx)&&!/%/.test(l)?pct(nx):null);
-    if(/daily (loss|drawdown)|p[ée]rdida diaria|drawdown diario/.test(t))set('dl',p);
-    else if(/max(imum)?\.? (loss|drawdown)|overall|risk shield|p[ée]rdida m[áa]xima|drawdown m[áa]ximo/.test(t)){set('ml',p);out.ddt=/trail|dynamic|equity|din[áa]mic/.test(t+' '+low(nx))?'ti':'st'}
-    else if(/floating|single trade|per trade|por operaci/.test(t))set('fl',p);
-    else if(/consisten|best day|mejor d[ií]a/.test(t))set('cons',p);
-    else if(/profit target|objetivo|target/.test(t))set('obj',/none|ninguno|sin /.test(t)?0:pct(l));
-    else if(/split|reparto/.test(t)){const all=[...(l+' '+nx).matchAll(/(\d+)\s*%/g)].map(x=>+x[1]);if(all.length)set('split',Math.max(...all))}
-    else if(/min(imum)?\.? profit|beneficio m[ií]nimo/.test(t))set('pmin',p);
-    else if(/max(imum)?\.? payout|retiro m[áa]ximo/.test(t))set('pmax',p);
-    else if(/daily march|per valid day|por d[ií]a/.test(t))set('pdmin',p);
-    if(/payout cycle|reward cycle|ciclo/.test(t)){const d=(t+' '+low(nx)).match(/(\d+)\s*(days|d[ií]as)/);set('cyc',d?+d[1]:/anytime|cualquier/.test(t+' '+low(nx))?0:null)}
-    if(/before each payout|profitable days|d[ií]as rentables/.test(t)){const d=(l+' '+nx).match(/(\d+)\s*(profitable|valid|d[ií]as)/i);if(d)set('pdays',+d[1]);const q=(l+' '+nx).match(/\+\s*(\d+(?:[.,]\d+)?)\s*%/);if(q)set('pdmin',num(q[1]));const a=(l+' '+nx).match(/least\s*(\d+(?:[.,]\d+)?)\s*%/i);if(a)set('pmin',num(a[1]))}
-    if(/min(imum)?\.? trading days|d[ií]as m[ií]nimos/.test(t)){const d=(t+' '+low(nx)).match(/(\d+)\s*(valid|days|d[ií]as)?/);if(/none|ninguno/.test(t+' '+low(nx)))set('mind',0);else if(d){set('mind',+d[1]);if(/valid/.test(t+' '+low(nx)))set('pdays',+d[1])}}
-    const sz=l.match(/\$\s?(\d{1,3}(?:[.,]\d{3})+|\d+)\s*(k\b)?/i)||l.match(/\b(\d{1,3})\s?k\b/i);
-    if(sz&&/account|cuenta|size|tama/.test(t)){let v=num(sz[1]);if(/k/i.test(sz[0])||v<1000)v*=1000;set('size',v)}
+  let pmaxUsd=null;
+  L.forEach((t,i)=>{const nx=L[i+1]||'',p=pct(t)??(/%/.test(nx)&&!/%/.test(t)?pct(nx):null),tt=t+' '+nx;
+    if(/daily (loss|drawdown)|perdida diaria|drawdown diario|diaria maxima/.test(t))set('dl',p);
+    else if(/max(imum)?\.? (loss|drawdown)|overall|risk shield|trailing|perdida maxima|perdida total|drawdown maximo|perdida .{0,12}maxima/.test(t)){set('ml',p);if(out.ddt==null)out.ddt=/trail|dynamic|equity|dinamic|arrastre/.test(tt)?'ti':'st'}
+    else if(/floating|single trade|per trade|por operacion|por trade/.test(t))set('fl',p);
+    else if(/consisten|best day|mejor dia/.test(t))set('cons',p);
+    else if(/profit target|objetivo de (beneficio|ganancia)|objetivo|target/.test(t))set('obj',/none|ningun|sin |ilimit|llimit|unlimit|no /.test(t)?0:pct(t));
+    else if(/split|reparto|division de ganancias|participacion/.test(t)){const all=[...tt.matchAll(/(\d+)\s*%/g)].map(x=>+x[1]);if(all.length)set('split',Math.max(...all))}
+    else if(/min(imum)?\.? profit|beneficio minimo|ganancia minima/.test(t))set('pmin',p);
+    else if(/max(imum)?\.? payout|retiro maximo|max(imo)? retiro/.test(t)){if(pct(t)!=null)set('pmax',pct(t));else{const d=t.match(/\$\s?([\d.,]+)/);if(d)pmaxUsd=num(d[1])}}
+    else if(/daily march|per valid day|por dia/.test(t))set('pdmin',p);
+    if(/payout cycle|reward cycle|ciclo/.test(t)){const d=tt.match(/(\d+)\s*(days|dias)/);set('cyc',d?+d[1]:/anytime|cualquier|demand|demanda/.test(tt)?0:null)}
+    if(/before each payout|profitable days|dias rentables/.test(t)){const d=tt.match(/(\d+)\s*(profitable|valid|dias)/);if(d)set('pdays',+d[1]);const q=tt.match(/\+\s*(\d+(?:[.,]\d+)?)\s*%/);if(q)set('pdmin',num(q[1]));const a2=tt.match(/least\s*(\d+(?:[.,]\d+)?)\s*%/);if(a2)set('pmin',num(a2[1]))}
+    if(/min(imum)?\.? trading days|dias minimos/.test(t)){if(/none|ningun/.test(tt))set('mind',0);else{const d=tt.match(/(\d+)\s*(valid|days|dias)?/);if(d){set('mind',+d[1]);if(/valid/.test(tt))set('pdays',+d[1])}}}
+    const k=t.match(/\b(\d{1,3})\s?k\b/);if(k&&/fund|cuenta|account|size|tama|challenge|eval|^\s*\d/.test(t))set('size',+k[1]*1000);
+    const sz=t.match(/\$\s?(\d{1,3}(?:[.,]\d{3})+)/);if(sz&&/account|cuenta|size|tama/.test(t))set('size',num(sz[1]));
   });
-  if(/instant/i.test(txt)&&out.obj==null)out.obj=0;
+  if(/instant/.test(txt)&&out.obj==null)out.obj=0;
+  if(pmaxUsd!=null&&out.pmax==null){const S=out.size||n('size');if(S>0)out.pmax=+(pmaxUsd/S*100).toFixed(2)}
+  if(/fund/.test(txt)&&out.obj==null)out.obj=0;
   return out;
+}
+// 2026-12-03: antes de leer, la imagen se agranda, se pasa a blanco y negro y se invierte si el fondo es oscuro
+async function preparar(file){
+  const url=URL.createObjectURL(file);try{const im=new Image();im.src=url;await im.decode();
+  const k=Math.max(1,Math.min(3,2000/im.width)),c=document.createElement('canvas');c.width=im.width*k;c.height=im.height*k;
+  const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(im,0,0,c.width,c.height);
+  const d=x.getImageData(0,0,c.width,c.height),q=d.data;let s=0;for(let i=0;i<q.length;i+=4)s+=0.3*q[i]+0.59*q[i+1]+0.11*q[i+2];
+  const inv=s/(q.length/4)<128;for(let i=0;i<q.length;i+=4){let g=0.3*q[i]+0.59*q[i+1]+0.11*q[i+2];if(inv)g=255-g;g=g<150?0:255;q[i]=q[i+1]=q[i+2]=g}
+  x.putImageData(d,0,0);return c}finally{URL.revokeObjectURL(url)}
 }
 $('cap').addEventListener('change',async e=>{
   const file=e.target.files[0];if(!file)return;
@@ -358,7 +372,9 @@ $('cap').addEventListener('change',async e=>{
   try{
     const base=new URL('ocr/',location.href).href;
     const w=await Tesseract.createWorker('eng.wasm?l',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base,workerBlobURL:false,cacheMethod:'none',logger:x=>{st.textContent=(x.status==='recognizing text'?'Leyendo la captura… ':'Preparando el lector… ')+Math.round((x.progress||0)*100)+' %'}});
-    const r=await w.recognize(file);await w.terminate();
+    await w.setParameters({tessedit_pageseg_mode:'6'});
+    let img;try{img=await preparar(file)}catch(e){img=file}
+    const r=await w.recognize(img);await w.terminate();
     const o=interpretar(r.data.text);
     document.querySelectorAll('.got').forEach(x=>x.classList.remove('got'));
     const k=Object.keys(o);k.forEach(id=>{$(id).value=o[id];$(id).classList.add('got')});
