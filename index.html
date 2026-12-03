@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Calculadora de fondeo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="theme-color" content="#07090f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fondeo">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icono.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icono.png">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: app de móvil para traders, oscura y calmada
+   IDEA un tablero de instrumentos de la cuenta: un dial grande con lo que puedes perder hoy
+   PICTURE dial circular dorado con el margen del día y tarjetas de cristal con barras
+   COLOUR fondo casi negro azulado, cristal gris, dorado #f5c518 como único acento, verde y rojo solo para estado
+   TYPE Inter 300 para cifras grandes + Inter 500
+   LAYOUT móvil: cabecera, selector, dial, tarjetas 2×2, barra de pestañas abajo; PC: la misma app centrada */
+:root{color-scheme:dark;--bg:#0a1128;--glass:rgba(90,130,255,.06);--glass2:rgba(90,130,255,.12);--edge:rgba(130,165,255,.15);--ink:#eef1f8;--mut:#8f9bc0;--blue:#3d8bff;--blue2:#7cc4ff;--gold:#f5c518;--gold2:#ffdf5e;--gold3:#e0a800;--glow:rgba(245,197,24,.55);--ink2:#141000;--green:#3ddc84;--red:#ff5a5f}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%}
+body{background:radial-gradient(90% 50% at 15% -5%,rgba(61,139,255,.28) 0%,transparent 60%) fixed,radial-gradient(80% 45% at 100% 0%,rgba(245,197,24,.12) 0%,transparent 60%) fixed,var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;overflow-x:clip}
+.app{max-width:480px;margin:0 auto;min-height:100%;padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 96px) max(16px,env(safe-area-inset-left,0px))}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+header h1{font:600 18px Inter,sans-serif;margin:0}
+header small{display:block;color:var(--mut);font-size:13px;font-weight:400}
+.logo{color:var(--gold);cursor:pointer;width:44px;height:44px;border-radius:12px;background:var(--glass2);border:1px solid var(--edge);display:grid;place-items:center}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--glass);border:1px solid var(--edge);border-radius:14px;padding:4px;margin-bottom:14px}
+.seg button{font:500 14px Inter,sans-serif;color:var(--mut);background:none;border:0;border-radius:10px;padding:10px;min-height:42px;cursor:pointer}
+.seg button[aria-pressed=true]{background:linear-gradient(180deg,#2f6bff,#1d47c9);box-shadow:0 4px 18px -6px rgba(61,139,255,.7);color:var(--ink);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.card{background:var(--glass);border:1px solid var(--edge);border-radius:20px;padding:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:inset 0 1px 0 rgba(255,255,255,.05)}
+.dial{position:relative;display:grid;place-items:center;padding:10px 0 4px}
+.ring{position:relative;width:min(66vw,250px);aspect-ratio:1;container-type:inline-size}
+.ring svg{width:100%;height:100%;display:block}
+.ring .in{position:absolute;inset:20%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.ring .lbl{color:var(--mut);font-size:5.4cqw}
+.ring .val{font:300 17cqw/1.05 Inter,sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.ring .pill{font-size:4.6cqw;padding:1.6cqw 3.6cqw;margin-top:2.5cqw;gap:1.8cqw}
+.ring .pill i{width:2.8cqw;height:2.8cqw}
+.pill{display:inline-flex;align-items:center;gap:6px;margin:8px auto 0;padding:6px 12px;border-radius:999px;background:var(--glass2);border:1px solid var(--edge);font-size:13px;color:var(--ink);white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--gold);box-shadow:0 0 8px var(--gold)}
+.pill.bad i{background:var(--red);box-shadow:0 0 8px var(--red)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.mini{padding:14px;border-radius:18px}
+.mini .t{display:flex;align-items:center;gap:6px;color:var(--mut);font-size:13px}
+.mini .t svg{width:16px;height:16px;stroke:var(--gold);fill:none;stroke-width:1.8}
+.mini b{display:block;font:400 24px/1.15 Inter,sans-serif;margin:6px 0 2px;white-space:nowrap;letter-spacing:-.01em}
+.mini b small{font-size:13px;color:var(--mut);font-weight:400}
+.mini .s{font-size:12.5px;color:var(--mut)}
+.bar{height:5px;border-radius:3px;background:rgba(255,255,255,.08);margin-top:10px;overflow:hidden}
+.bar span{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#2f6bff,var(--blue2))}
+.bar.g span{background:linear-gradient(90deg,#c99a00,var(--gold2))}
+.lim{margin-top:10px;border-color:rgba(255,90,95,.35);background:linear-gradient(180deg,rgba(255,90,95,.09),rgba(255,90,95,.03))}
+.lim h3{display:flex;align-items:center;gap:8px;margin:0 0 6px;font:600 14px Inter,sans-serif;color:#ffb3b5}
+.lim h3 svg{width:16px;height:16px;stroke:var(--red);fill:none;stroke-width:2}
+.limr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(255,90,95,.18)}
+.limr:first-of-type{border-top:0}
+.limr span{color:var(--mut);font-size:13.5px}
+.limr b{font:600 19px Inter,sans-serif;white-space:nowrap;color:#fff}
+.limr b.r{color:var(--red)}
+.limr small{display:block;color:var(--mut);font-size:12px;font-weight:400;text-align:right}
+.bar.r span{background:linear-gradient(90deg,#b8323a,var(--red))}
+.wide{grid-column:1/-1}
+.list{margin-top:10px}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:11px 2px;border-top:1px solid var(--edge)}
+.row:first-child{border-top:0}
+.row span:first-child{color:var(--mut)}
+.row span:last-child{font-weight:500;white-space:nowrap;text-align:right}
+.alert{margin-top:10px;border-radius:14px;padding:12px 14px;font-size:14px;border:1px solid}
+.alert.bad{color:#ffb3b5;border-color:rgba(255,90,95,.35);background:rgba(255,90,95,.08)}
+.alert.ok{color:#a8f0c6;border-color:rgba(61,220,132,.35);background:rgba(61,220,132,.08)}
+h2{font:600 16px Inter,sans-serif;margin:4px 0 12px}
+.f{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f label{display:flex;flex-direction:column;justify-content:flex-end;gap:6px;font-size:13px;color:var(--mut)}
+.f .w{grid-column:1/-1}
+input,select{font:500 16px Inter,sans-serif;color:var(--ink);background:rgba(0,0,0,.35);border:1px solid var(--edge);border-radius:12px;padding:12px;width:100%;min-height:46px;appearance:none;-webkit-appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--mut) 50%),linear-gradient(135deg,var(--mut) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 13px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:32px}
+input:focus,select:focus{outline:none;border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,197,24,.18)}
+.got{border-color:var(--gold)!important}
+.sec+.sec{margin-top:12px}
+.hint{color:var(--mut);font-size:13px;margin:10px 2px 0}
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;font:600 15px Inter,sans-serif;border-radius:14px;padding:14px;min-height:50px;cursor:pointer;border:0}
+.btn.gold{background:linear-gradient(180deg,var(--gold2),var(--gold));color:var(--ink2);box-shadow:0 6px 24px -8px rgba(245,197,24,.6)}
+.btn.ghost{background:var(--glass2);color:var(--ink);border:1px solid var(--edge)}
+.btn input{display:none}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+nav{background:rgba(12,22,56,.88)!important;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:min(448px,calc(100% - 24px));display:grid;grid-template-columns:repeat(4,1fr);background:rgba(18,20,28,.82);border:1px solid var(--edge);border-radius:22px;padding:6px;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);z-index:5}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:0;color:var(--mut);font:500 12px Inter,sans-serif;padding:8px 0;border-radius:16px;cursor:pointer;min-height:54px}
+nav svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.7}
+nav button[aria-current=true]{color:var(--gold);background:rgba(245,197,24,.08)}
+.foot{color:var(--mut);font-size:12.5px;text-align:center;margin-top:16px}
+@media(min-width:700px){.app{padding-top:32px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div><h1>Calculadora de fondeo</h1><small id="sub">Prueba · Futuros</small></div>
+    <div class="logo" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 18 9 12l4 3 7-9"/><path d="M15 6h5v5"/></svg></div>
+  </header>
+
+  <div class="seg" role="group" aria-label="Fase"><button id="tEval" aria-pressed="true">Prueba</button><button id="tFund" aria-pressed="false">Fondeada</button></div>
+
+  <form id="f" autocomplete="off">
+  <!-- HOY -->
+  <section data-v="hoy">
+    <div class="card dial"><div class="ring">
+      <svg viewBox="0 0 220 220" aria-hidden="true">
+        <defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--gold2)"/><stop offset="1" style="stop-color:var(--gold3)"/></linearGradient></defs>
+        <circle cx="110" cy="110" r="92" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="12" stroke-dasharray="433.5 578" transform="rotate(135 110 110)" stroke-linecap="round"/>
+        <circle id="arc" cx="110" cy="110" r="92" fill="none" stroke="url(#gg)" stroke-width="12" stroke-dasharray="0 578" transform="rotate(135 110 110)" stroke-linecap="round" style="filter:drop-shadow(0 0 6px var(--glow));transition:stroke-dasharray .5s"/>
+        <circle cx="110" cy="110" r="74" fill="rgba(0,0,0,.25)" stroke="rgba(255,255,255,.06)"/>
+      </svg>
+      <div class="in"><span class="lbl">Puedes perder hoy</span><span class="val" id="dVal">$0</span><span class="pill" id="dPill"><i></i><span id="dTxt">—</span></span></div>
+    </div></div>
+    <div class="card lim" id="lims"></div>
+    <div class="grid2" id="minis"></div>
+    <div class="card list" id="rows"></div>
+    <div id="al"></div>
+  </section>
+
+  <!-- CUENTA -->
+  <section data-v="cuenta" hidden>
+    <div class="card sec"><h2>Tu cuenta hoy</h2><div class="f">
+      <label>Tamaño ($)<input id="size" type="number" inputmode="decimal" step="any" value="5000"></label>
+      <label>Saldo actual ($)<input id="bal" type="number" inputmode="decimal" step="any" value="5061.68"></label>
+      <label>Resultado de hoy ($)<input id="hoy" type="number" inputmode="decimal" step="any" value="27.43"></label>
+      <label id="pkL">Saldo máximo ($)<input id="peak" type="number" inputmode="decimal" step="any" value="5061.68"></label>
+      <label>Beneficio acumulado ($)<input id="tot" type="number" inputmode="decimal" step="any" value="61.68"></label>
+      <label>Mejor día ($)<input id="best" type="number" inputmode="decimal" step="any" value="34.25"></label>
+      <label class="ev">Días operados<input id="days" type="number" inputmode="numeric" step="1" value="2"></label>
+      <label class="fu">Días rentables que llevas<input id="pdone" type="number" inputmode="numeric" step="1" value="3"></label>
+    </div><p class="hint">Acumulado y mejor día: sin contar hoy.</p></div>
+    <div class="btns"><button type="button" class="btn ghost" id="clr">Empezar de cero</button><button type="button" class="btn gold" data-go="hoy">Ver resultado</button></div>
+    <button type="button" class="btn ghost" id="borrar" style="margin-top:10px;color:var(--red)">Borrar todos mis datos</button>
+  </section>
+
+  <!-- REGLAS -->
+  <section data-v="reglas" hidden>
+    <label class="btn gold">Leer reglas de una captura<input id="cap" type="file" accept="image/*"></label>
+    <p class="hint" id="ocrS">Sube la captura de las reglas y relleno las casillas. Revisa las marcadas en dorado.</p>
+    <div class="card sec"><h2>Pérdidas</h2><div class="f">
+      <label>Pérdida diaria (%)<input id="dl" type="number" inputmode="decimal" step="any" value="3"></label>
+      <label>Pérdida máxima (%)<input id="ml" type="number" inputmode="decimal" step="any" value="8"></label>
+      <label class="w">Tipo de pérdida máxima<select id="ddt"><option value="st">Estática</option><option value="ti">Trailing intradía</option><option value="te">Trailing fin de día</option><option value="tl">Trailing que se fija en el inicial</option></select></label>
+      <label>Por operación (%)<input id="fl" type="number" inputmode="decimal" step="any" value="1"></label>
+      <label>Consistencia (%)<input id="cons" type="number" inputmode="decimal" step="any" value="20"></label>
+    </div><p class="hint">0 = la regla no existe.</p></div>
+    <div class="card sec ev"><h2>Prueba</h2><div class="f">
+      <label>Objetivo (%)<input id="obj" type="number" inputmode="decimal" step="any" value="8"></label>
+      <label>Días mínimos<input id="mind" type="number" inputmode="numeric" step="1" value="0"></label>
+    </div></div>
+    <div class="card sec fu"><h2>Retiros</h2><div class="f">
+      <label>Reparto (%)<input id="split" type="number" inputmode="decimal" step="any" value="70"></label>
+      <label>Días rentables<input id="pdays" type="number" inputmode="numeric" step="1" value="5"></label>
+      <label>Mín. por día (%)<input id="pdmin" type="number" inputmode="decimal" step="any" value="0.5"></label>
+      <label>Mín. para retirar (%)<input id="pmin" type="number" inputmode="decimal" step="any" value="1"></label>
+      <label>Máx. por ciclo (%)<input id="pmax" type="number" inputmode="decimal" step="any" value="6"></label>
+      <label>Ciclo (días)<input id="cyc" type="number" inputmode="numeric" step="1" value="14"></label>
+    </div><p class="hint">Máximo 0 = sin tope. Ciclo 0 = cuando quieras.</p></div>
+    <div class="btns"><button type="button" class="btn ghost" id="ex">Ejemplo 5K</button><button type="button" class="btn ghost" id="ex2">Ejemplo instantánea</button></div>
+  </section>
+
+  <!-- OPERAR -->
+  <section data-v="operar" hidden>
+    <div class="card sec"><h2>Tu operación</h2><div class="f">
+      <label>Mercado<select id="mkt"><option value="fut">Futuros</option><option value="cfd">CFD</option></select></label>
+      <label>Activo<select id="asset"></select></label>
+      <label class="w" id="uL" hidden><span id="uLt">$ por punto</span><input id="usd" type="number" inputmode="decimal" step="any" value="2"></label>
+      <label><span id="slL">Stop (puntos)</span><input id="sl" type="number" inputmode="decimal" step="any" value="100"></label>
+      <label><span id="tpL">Objetivo (puntos)</span><input id="tp" type="number" inputmode="decimal" step="any" value="100"></label>
+    </div></div>
+    <div class="card sec dial" style="padding:18px"><div style="text-align:center"><span class="lbl" style="color:var(--mut);font-size:13px">Puedes abrir</span><div class="val" id="oVal" style="font:300 44px/1.1 Inter,sans-serif">0</div><span class="pill" id="oPill"><i></i><span id="oTxt">—</span></span></div></div>
+    <div class="card list" id="oRows"></div>
+  </section>
+  </form>
+  <p class="foot">Cálculo orientativo con las reglas que metes. Tus datos se guardan solo en este móvil.</p>
+</div>
+
+<nav aria-label="Secciones">
+  <button data-go="hoy" aria-current="true"><svg viewBox="0 0 24 24"><path d="M3 11 12 4l9 7v9H5z"/></svg>Hoy</button>
+  <button data-go="cuenta"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12h3"/></svg>Cuenta</button>
+  <button data-go="reglas"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Reglas</button>
+  <button data-go="operar"><svg viewBox="0 0 24 24"><path d="M4 18 9 12l4 3 7-9"/></svg>Operar</button>
+</nav>
+
+<script src="ocr/tesseract.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const ACT={fut:[['MNQ · Micro Nasdaq',2,'puntos'],['NQ · Nasdaq',20,'puntos'],['MES · Micro S&P',5,'puntos'],['ES · S&P 500',50,'puntos'],['MYM · Micro Dow',0.5,'puntos'],['YM · Dow',5,'puntos'],['M2K · Micro Russell',5,'puntos'],['RTY · Russell',50,'puntos'],['FDXS · Micro DAX',1.08,'puntos'],['FDXM · Mini DAX',5.4,'puntos'],['FDAX · DAX',27,'puntos'],['MGC · Micro oro',10,'$ de precio'],['GC · Oro',100,'$ de precio'],['SIL · Micro plata',1000,'$ de precio'],['MCL · Micro petróleo',100,'$ de precio'],['CL · Petróleo',1000,'$ de precio'],['M6E · Micro EUR/USD',1.25,'pips'],['6E · EUR/USD',12.5,'pips'],['MBT · Micro Bitcoin',0.1,'$ de precio'],['MET · Micro Ether',0.1,'$ de precio']],
+cfd:[['US100 / NAS100',1,'puntos'],['US500 / SPX500',1,'puntos'],['US30 / DJ30',1,'puntos'],['GER40 / DAX',1.08,'puntos'],['UK100',1.27,'puntos'],['JP225',0.0067,'puntos'],['XAUUSD · Oro',100,'$ de precio'],['XAGUSD · Plata',5000,'$ de precio'],['USOIL · Petróleo',1000,'$ de precio'],['EURUSD',10,'pips'],['GBPUSD',10,'pips'],['AUDUSD',10,'pips'],['USDJPY',6.7,'pips'],['USDCAD',7.3,'pips'],['GBPJPY',6.7,'pips'],['BTCUSD',1,'$ de precio'],['ETHUSD',1,'$ de precio']]};
+const fillAssets=()=>{const a=ACT[$('mkt').value];$('asset').innerHTML=a.map((x,i)=>`<option value="${i}">${x[0]}</option>`).join('')+'<option value="x">Otro…</option>'};
+fillAssets();
+const ids=['mkt','asset','size','bal','hoy','dl','ml','ddt','peak','fl','cons','tot','best','obj','mind','days','split','pdays','pdmin','pdone','pmin','pmax','cyc','usd','sl','tp'];
+const ejemplo={};ids.forEach(i=>ejemplo[i]=$(i).value);
+let fase='eval',vista='hoy';
+const m=v=>(v<0?'−':'')+'$'+Math.abs(v).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
+const m0=v=>(v<0?'−':'')+'$'+Math.abs(v).toLocaleString('es-ES',{maximumFractionDigits:0});
+const n=id=>{const v=parseFloat($(id).value);return isFinite(v)?v:0};
+const row=(a,b)=>`<div class="row"><span>${a}</span><span>${b}</span></div>`;
+const pc=x=>Math.max(0,Math.min(100,x||0)).toFixed(1);
+const IC={shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>',scale:'<path d="M12 4v16M5 8h14M7 8l-3 7h6zM17 8l-3 7h6z"/>',bars:'<path d="M5 20V10M12 20V4M19 20v-7"/>',cash:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'};
+const mini=(ic,t,v,s,p,red)=>`<div class="card mini"><div class="t"><svg viewBox="0 0 24 24">${IC[ic]}</svg>${t}</div><b>${v}</b><div class="s">${s}</div>${p==null?'':`<div class="bar${red?' r':''}"><span style="width:${pc(p)}%"></span></div>`}</div>`;
+
+function guardar(){try{const o={fase};ids.forEach(i=>o[i]=$(i).value);localStorage.setItem('calcFondeo2',JSON.stringify(o))}catch(e){}}
+function cargar(){try{const o=JSON.parse(localStorage.getItem('calcFondeo2')||'null');if(!o)return;if(o.mkt){$('mkt').value=o.mkt;fillAssets()}ids.forEach(i=>{if(o[i]!=null)$(i).value=o[i]});if(o.fase)fase=o.fase}catch(e){}}
+
+function ir(v){vista=v;document.querySelectorAll('section[data-v]').forEach(s=>s.hidden=s.dataset.v!==v);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===v));window.scrollTo(0,0)}
+document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>ir(b.dataset.go)));
+
+function calc(){
+  const S=n('size'),B=n('bal'),H=n('hoy'),dd=$('ddt').value,ev=fase==='eval';
+  $('pkL').hidden=dd==='st';
+  document.querySelectorAll('.ev').forEach(x=>x.hidden=!ev);document.querySelectorAll('.fu').forEach(x=>x.hidden=ev);
+  $('tEval').setAttribute('aria-pressed',ev);$('tFund').setAttribute('aria-pressed',!ev);
+  const cfd=$('mkt').value==='cfd',A=ACT[$('mkt').value][+$('asset').value],otro=$('asset').value==='x'||!A;
+  $('uL').hidden=!otro;
+  const usd=otro?n('usd'):A[1],un=otro?'puntos':A[2];
+  $('uLt').textContent='$ por punto y '+(cfd?'lote':'contrato');$('slL').textContent='Stop ('+un+')';$('tpL').textContent='Objetivo ('+un+')';
+  $('sub').textContent=(ev?'Prueba':'Fondeada')+' · '+(cfd?'CFD':'Futuros')+' · '+(otro?'otro activo':A[0].split(' ·')[0].split(' /')[0]);
+  const uC=cfd?'lotes':'contratos',u1=cfd?'lote':'contrato';
+
+  const dayLim=S*n('dl')/100,maxL=S*n('ml')/100,pk=Math.max(n('peak'),S,B);
+  let suelo=S-maxL;if(dd==='ti'||dd==='te')suelo=pk-maxL;if(dd==='tl')suelo=Math.min(pk-maxL,S);
+  const margenTotal=B-suelo,sueloDia=B-H-dayLim,margenDia=B-sueloDia,margenHoy=Math.max(0,Math.min(margenDia,margenTotal));
+  const flot=S*n('fl')/100,riesgo=Math.max(0,Math.min(flot||Infinity,margenHoy));
+  const sl=n('sl'),tp=n('tp'),perC=sl*usd;
+  const ctr=perC>0?(cfd?Math.floor(riesgo/perC*100)/100:Math.floor(riesgo/perC)):0;
+  const ctrT=cfd?ctr.toLocaleString('es-ES',{minimumFractionDigits:2})+' '+uC:ctr+' '+(ctr===1?u1:uC);
+  const c=n('cons')/100,T=n('tot'),best=n('best');
+  const maxHoy=c>0&&c<1?Math.max(best,c*T/(1-c)):Infinity;
+
+  // dial
+  const frac=dayLim>0?margenHoy/dayLim:0;
+  $('arc').setAttribute('stroke-dasharray',(433.5*Math.max(0,Math.min(1,frac))).toFixed(1)+' 578');
+  $('dVal').textContent=m0(margenHoy);
+  let malo=margenTotal<=0||margenDia<=0;
+  $('dPill').className='pill'+(malo?' bad':'');
+  $('dTxt').textContent=malo?(margenTotal<=0?'Cuenta en el suelo':'Límite diario alcanzado'):'límite diario '+m0(dayLim);
+
+  let mins='',rows='',al='';
+  mins+=mini('shield','Pérdida máxima',m0(margenTotal),'Suelo '+m0(suelo),maxL>0?margenTotal/maxL*100:0,margenTotal<maxL*0.3);
+  if(ev){
+    const objV=S*n('obj')/100,hecho=T+Math.max(H,0),falta=Math.max(0,objV-hecho);
+    mins+=mini('flag','Objetivo',m0(falta),objV>0?'falta de '+m0(objV):'sin objetivo',objV>0?hecho/objV*100:100);
+    const totNeed=c>0?Math.max(objV,best/c):objV,dRest=Math.max(0,n('mind')-n('days'));
+    rows+=row('Saldo meta',m(S+objV));
+    if(c>0)rows+=row('Beneficio total necesario',m(totNeed));
+    if(c>0)rows+=row('Días mínimos por consistencia',Math.ceil(1/c));
+    if(n('mind')>0)rows+=row('Días mínimos que faltan',dRest);
+    if(falta<=0&&dRest===0)al='<div class="alert ok">Objetivo cumplido con estos números.</div>';
+  }else{
+    const pdV=S*n('pdmin')/100,pminV=S*n('pmin')/100,pmaxV=S*n('pmax')/100,benef=Math.max(0,B-S);
+    const okDias=n('pdone')>=n('pdays'),retirable=benef>=pminV&&okDias?(pmaxV>0?Math.min(benef,pmaxV):benef):0;
+    mins+=mini('cash','Te llega',m0(retirable*n('split')/100),retirable?'si retiras ya':'aún no puedes',pminV>0?benef/pminV*100:100);
+    rows+=row('Días rentables',n('pdone')+' de '+n('pdays')+' (desde '+m0(pdV)+')');
+    rows+=row('Mínimo para retirar',m(pminV));
+    rows+=row('Retiro máximo',pmaxV>0?m(pmaxV):'Sin tope');
+    rows+=row('Ciclo',n('cyc')>0?n('cyc')+' días':'Cuando quieras');
+    if(retirable)rows+=row('Saldo tras retirar',m(B-retirable));
+  }
+  mins+=mini('scale','Consistencia',isFinite(maxHoy)?m0(Math.max(0,maxHoy)):'—',isFinite(maxHoy)?'máximo a ganar hoy':'sin regla',isFinite(maxHoy)&&maxHoy>0?Math.max(H,0)/maxHoy*100:null,H>maxHoy);
+  mins+=mini('bars','Puedes abrir',ctrT.split(' ')[0]+' <small>'+ctrT.split(' ')[1]+'</small>','stop '+sl+' '+un,null);
+  rows=row('Límite diario',m(dayLim)+' · no bajes de '+m0(sueloDia))+row('Riesgo por operación',m(riesgo))+rows;
+
+  if(margenTotal<=0)al='<div class="alert bad">Cuenta por debajo del suelo de pérdida máxima.</div>';
+  else if(margenDia<=0)al='<div class="alert bad">Límite diario alcanzado: hoy no operes más.</div>';
+  else if(ctr===0&&sl>0)al='<div class="alert bad">Con este stop no cabe ni '+(cfd?'0,01 lotes':'un contrato')+'. Baja el stop o el tamaño.</div>';
+  else if(isFinite(maxHoy)&&H>maxHoy)al='<div class="alert bad">Hoy ya pasas el máximo de consistencia.</div>';
+  const LIM='<svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg>';
+  const lr=(a,b,s2,red)=>`<div class="limr"><span>${a}</span><b class="${red?'r':''}">${b}<small>${s2}</small></b></div>`;
+  $('lims').innerHTML=`<h3>${LIM}Tus límites</h3>`+lr('No bajes hoy de',m(sueloDia),'límite diario '+m0(dayLim),margenDia<dayLim*0.3)+lr('Nunca bajes de',m(suelo),'pérdida máxima '+m0(maxL)+(dd==='st'?' · fija':' · trailing'),margenTotal<maxL*0.3)+lr('Máximo por operación',m(riesgo),flot?'regla '+m0(flot):'margen del día',false)+(isFinite(maxHoy)?lr('No ganes hoy más de',m(Math.max(0,maxHoy)),'consistencia '+n('cons')+' %',H>maxHoy):'');
+  $('minis').innerHTML=mins;$('rows').innerHTML=rows;$('al').innerHTML=al;
+
+  // operar
+  $('oVal').textContent=ctrT;
+  $('oPill').className='pill'+(ctr===0?' bad':'');
+  $('oTxt').textContent=perC>0?m(perC)+' por '+u1+(cfd?' (1,00)':''):'pon el stop';
+  $('oRows').innerHTML=row('Riesgo máximo por operación',m(riesgo))+row('Pérdida si toca el stop',m(ctr*perC))+row('Ganancia si llega al objetivo',m(ctr*tp*usd))+row('Relación',sl>0?'1 : '+(tp/sl).toLocaleString('es-ES',{maximumFractionDigits:2}):'—');
+  guardar();
+}
+
+// --- lector de capturas ---
+const num=s=>parseFloat(String(s).replace(/[,](?=\d{3}\b)/g,'').replace(',','.'));
+const pct=l=>{const r=l.match(/(\d+(?:[.,]\d+)?)\s*%/);return r?num(r[1]):null};
+function interpretar(txt){
+  const out={},L=txt.split(/\n+/).map(s=>s.trim()).filter(Boolean),low=t=>t.toLowerCase();
+  const set=(k,v)=>{if(v!=null&&isFinite(v)&&out[k]==null)out[k]=v};
+  L.forEach((l,i)=>{const t=low(l),nx=L[i+1]||'',p=pct(l)??(/%/.test(nx)&&!/%/.test(l)?pct(nx):null);
+    if(/daily (loss|drawdown)|p[ée]rdida diaria|drawdown diario/.test(t))set('dl',p);
+    else if(/max(imum)?\.? (loss|drawdown)|overall|risk shield|p[ée]rdida m[áa]xima|drawdown m[áa]ximo/.test(t)){set('ml',p);out.ddt=/trail|dynamic|equity|din[áa]mic/.test(t+' '+low(nx))?'ti':'st'}
+    else if(/floating|single trade|per trade|por operaci/.test(t))set('fl',p);
+    else if(/consisten|best day|mejor d[ií]a/.test(t))set('cons',p);
+    else if(/profit target|objetivo|target/.test(t))set('obj',/none|ninguno|sin /.test(t)?0:pct(l));
+    else if(/split|reparto/.test(t)){const all=[...(l+' '+nx).matchAll(/(\d+)\s*%/g)].map(x=>+x[1]);if(all.length)set('split',Math.max(...all))}
+    else if(/min(imum)?\.? profit|beneficio m[ií]nimo/.test(t))set('pmin',p);
+    else if(/max(imum)?\.? payout|retiro m[áa]ximo/.test(t))set('pmax',p);
+    else if(/daily march|per valid day|por d[ií]a/.test(t))set('pdmin',p);
+    if(/payout cycle|reward cycle|ciclo/.test(t)){const d=(t+' '+low(nx)).match(/(\d+)\s*(days|d[ií]as)/);set('cyc',d?+d[1]:/anytime|cualquier/.test(t+' '+low(nx))?0:null)}
+    if(/before each payout|profitable days|d[ií]as rentables/.test(t)){const d=(l+' '+nx).match(/(\d+)\s*(profitable|valid|d[ií]as)/i);if(d)set('pdays',+d[1]);const q=(l+' '+nx).match(/\+\s*(\d+(?:[.,]\d+)?)\s*%/);if(q)set('pdmin',num(q[1]));const a=(l+' '+nx).match(/least\s*(\d+(?:[.,]\d+)?)\s*%/i);if(a)set('pmin',num(a[1]))}
+    if(/min(imum)?\.? trading days|d[ií]as m[ií]nimos/.test(t)){const d=(t+' '+low(nx)).match(/(\d+)\s*(valid|days|d[ií]as)?/);if(/none|ninguno/.test(t+' '+low(nx)))set('mind',0);else if(d){set('mind',+d[1]);if(/valid/.test(t+' '+low(nx)))set('pdays',+d[1])}}
+    const sz=l.match(/\$\s?(\d{1,3}(?:[.,]\d{3})+|\d+)\s*(k\b)?/i)||l.match(/\b(\d{1,3})\s?k\b/i);
+    if(sz&&/account|cuenta|size|tama/.test(t)){let v=num(sz[1]);if(/k/i.test(sz[0])||v<1000)v*=1000;set('size',v)}
+  });
+  if(/instant/i.test(txt)&&out.obj==null)out.obj=0;
+  return out;
+}
+$('cap').addEventListener('change',async e=>{
+  const file=e.target.files[0];if(!file)return;
+  const st=$('ocrS');
+  if(!window.Tesseract){st.textContent='No se pudo cargar el lector.';return}
+  st.textContent='Preparando el lector…';
+  try{
+    const base=new URL('ocr/',location.href).href;
+    const w=await Tesseract.createWorker('eng.wasm?l',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base,workerBlobURL:false,cacheMethod:'none',logger:x=>{st.textContent=(x.status==='recognizing text'?'Leyendo la captura… ':'Preparando el lector… ')+Math.round((x.progress||0)*100)+' %'}});
+    const r=await w.recognize(file);await w.terminate();
+    const o=interpretar(r.data.text);
+    document.querySelectorAll('.got').forEach(x=>x.classList.remove('got'));
+    const k=Object.keys(o);k.forEach(id=>{$(id).value=o[id];$(id).classList.add('got')});
+    if(o.obj===0||o.pdays!=null||o.pmax!=null||o.cyc!=null)fase=o.obj>0?'eval':'fund';
+    st.textContent=k.length?'Rellené '+k.length+' casillas (en dorado). Revísalas y pon tu saldo en Cuenta.':'No encontré reglas. Prueba con una captura más nítida.';
+    calc();
+  }catch(err){st.textContent='No pude leer la imagen ('+(err&&err.message||err)+').'}
+  e.target.value='';
+});
+
+cargar();
+$('mkt').addEventListener('change',fillAssets);
+$('f').addEventListener('input',calc);$('f').addEventListener('submit',e=>e.preventDefault());
+$('tEval').onclick=()=>{fase='eval';calc()};$('tFund').onclick=()=>{fase='fund';calc()};
+$('ex').onclick=()=>{$('mkt').value='fut';fillAssets();ids.forEach(i=>$(i).value=ejemplo[i]);fase='eval';calc();ir('hoy')};
+$('ex2').onclick=()=>{$('mkt').value='cfd';fillAssets();ids.forEach(i=>{if(i!=='mkt'&&i!=='asset')$(i).value=ejemplo[i]});Object.entries({size:10000,bal:10180,hoy:60,dl:4,ml:5,ddt:'ti',peak:10210,fl:2,cons:20,tot:120,best:70,split:100,pdays:5,pdmin:0.5,pdone:4,pmin:1,pmax:0,cyc:0,sl:50,tp:50}).forEach(([k,v])=>$(k).value=v);fase='fund';calc();ir('hoy')};
+let armado=0;
+$('borrar').onclick=()=>{const b=$('borrar');
+  if(!armado){armado=1;b.textContent='Pulsa otra vez para borrarlo todo';setTimeout(()=>{armado=0;b.textContent='Borrar todos mis datos'},4000);return}
+  armado=0;try{localStorage.removeItem('calcFondeo2');localStorage.removeItem('calcFondeo')}catch(e){}
+  $('mkt').value='fut';fillAssets();
+  ids.forEach(i=>{const el=$(i);if(el.tagName==='SELECT')el.selectedIndex=0;else el.value=0});
+  document.querySelectorAll('.got').forEach(x=>x.classList.remove('got'));
+  b.textContent='Datos borrados';setTimeout(()=>b.textContent='Borrar todos mis datos',2500);fase='eval';calc()};
+$('clr').onclick=()=>{['bal','peak'].forEach(i=>$(i).value=$('size').value);['hoy','tot','best','days','pdone'].forEach(i=>$(i).value=0);calc()};
+calc();
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
