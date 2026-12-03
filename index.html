@@ -113,6 +113,29 @@ section:not([hidden])>*:nth-child(2){animation-delay:.06s}section:not([hidden])>
 .pill i{animation:latido 2s infinite}
 @keyframes latido{50%{opacity:.35}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+/* 2026-12-03: journal unido a la calculadora */
+nav{grid-template-columns:repeat(5,1fr)!important}
+.chk{flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px;color:var(--ink)!important;font-size:14px!important}
+.chk input{appearance:auto;-webkit-appearance:auto;width:22px;height:22px;min-height:0;padding:0;flex:none;accent-color:var(--gold)}
+input.auto{border-style:dashed;color:var(--blue2)}
+.curva{width:100%;height:130px;display:block;margin-top:6px}
+.jsum{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.jsum div{background:rgba(0,0,0,.25);border:1px solid var(--edge);border-radius:12px;padding:8px 4px}
+.jsum small{display:block;color:var(--mut);font-size:11.5px}.jsum b{font-weight:600;font-size:15px;white-space:nowrap}
+.calh{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.calh b{font-weight:600}.calh b::first-letter{text-transform:uppercase}
+.calh button{background:var(--glass2);border:1px solid var(--edge);color:var(--ink);border-radius:10px;width:40px;height:40px;font-size:18px;cursor:pointer}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal>span{text-align:center;color:var(--mut);font-size:11px;padding-bottom:2px}
+.cal button{aspect-ratio:1;border-radius:10px;border:1px solid var(--edge);background:rgba(0,0,0,.25);color:var(--ink);font:500 12px Inter,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;padding:0}
+.cal button small{font-size:9.5px;white-space:nowrap}
+.cal button.p{background:rgba(61,220,132,.14);border-color:rgba(61,220,132,.4);color:#a8f0c6}
+.cal button.n{background:rgba(255,90,95,.13);border-color:rgba(255,90,95,.4);color:#ffb3b5}
+.cal button.hoy{box-shadow:inset 0 0 0 1px var(--blue2)}
+.cal button.sel{outline:2px solid var(--gold);outline-offset:1px}
+.cal i{visibility:hidden}
+.del{background:none;border:0;color:var(--mut);font-size:18px;cursor:pointer;padding:0 0 0 8px;line-height:1}
+.verde{color:var(--green)!important}.rojo{color:var(--red)!important}
 </style>
 </head>
 <body>
@@ -149,6 +172,7 @@ section:not([hidden])>*:nth-child(2){animation-delay:.06s}section:not([hidden])>
   <!-- CUENTA -->
   <section data-v="cuenta" hidden>
     <div class="card sec"><h2>Tu cuenta hoy</h2><div class="f">
+      <label class="w chk"><input type="checkbox" id="jon" checked>Tomar saldo y días del journal</label>
       <label>Tamaño ($)<input id="size" type="number" inputmode="decimal" step="any" value="5000"></label>
       <label>Saldo actual ($)<input id="bal" type="number" inputmode="decimal" step="any" value="5061.68"></label>
       <label>Resultado de hoy ($)<input id="hoy" type="number" inputmode="decimal" step="any" value="27.43"></label>
@@ -157,7 +181,7 @@ section:not([hidden])>*:nth-child(2){animation-delay:.06s}section:not([hidden])>
       <label>Mejor día ($)<input id="best" type="number" inputmode="decimal" step="any" value="34.25"></label>
       <label class="ev">Días operados<input id="days" type="number" inputmode="numeric" step="1" value="2"></label>
       <label class="fu">Días rentables que llevas<input id="pdone" type="number" inputmode="numeric" step="1" value="3"></label>
-    </div><p class="hint">Acumulado y mejor día: sin contar hoy.</p></div>
+    </div><p class="hint" id="jHint">Acumulado y mejor día: sin contar hoy.</p></div>
     <div class="btns"><button type="button" class="btn ghost" id="clr">Empezar de cero</button><button type="button" class="btn gold" data-go="hoy">Ver resultado</button></div>
     <button type="button" class="btn ghost" id="borrar" style="margin-top:10px;color:var(--red)">Borrar todos mis datos</button>
   </section>
@@ -178,6 +202,7 @@ section:not([hidden])>*:nth-child(2){animation-delay:.06s}section:not([hidden])>
       <label>Días mínimos<input id="mind" type="number" inputmode="numeric" step="1" value="0"></label>
     </div></div>
     <div class="card sec fu"><h2>Retiros</h2><div class="f">
+      <label class="w">¿Cuánto quieres retirar? ($)<input id="ret" type="number" inputmode="decimal" step="any" value="200"></label>
       <label>Reparto (%)<input id="split" type="number" inputmode="decimal" step="any" value="70"></label>
       <label>Días rentables<input id="pdays" type="number" inputmode="numeric" step="1" value="5"></label>
       <label>Mín. por día (%)<input id="pdmin" type="number" inputmode="decimal" step="any" value="0.5"></label>
@@ -200,6 +225,23 @@ section:not([hidden])>*:nth-child(2){animation-delay:.06s}section:not([hidden])>
     <div class="card sec dial" style="padding:18px"><div style="text-align:center"><span class="lbl" style="color:var(--mut);font-size:13px">Puedes abrir</span><div class="val" id="oVal" style="font:300 44px/1.1 Inter,sans-serif">0</div><span class="pill" id="oPill"><i></i><span id="oTxt">—</span></span></div></div>
     <div class="card list" id="oRows"></div>
   </section>
+
+  <!-- JOURNAL -->
+  <section data-v="journal" hidden>
+    <div class="card sec"><h2>Tu curva</h2><div class="jsum" id="jSum"></div><svg class="curva" id="curva" viewBox="0 0 300 130" preserveAspectRatio="none"></svg></div>
+    <div class="card sec"><div class="calh"><button type="button" id="mPrev" aria-label="Mes anterior">‹</button><b id="mTit"></b><button type="button" id="mNext" aria-label="Mes siguiente">›</button></div><div class="cal" id="cal"></div><div class="list" id="dia"></div></div>
+    <div class="card sec"><h2>Añadir operación</h2><div class="f">
+      <label>Fecha<input id="jd" type="date"></label>
+      <label>Hora<input id="jh" type="time"></label>
+      <label>Activo<input id="js" type="text" placeholder="MNQ"></label>
+      <label>Resultado ($)<input id="jr" type="number" inputmode="decimal" step="any" placeholder="-45.50"></label>
+      <label class="w">Nota<input id="jn" type="text" placeholder="opcional"></label>
+    </div><button type="button" class="btn gold" id="jAdd" style="margin-top:12px">Añadir</button></div>
+    <div class="btns"><label class="btn ghost">Informe MT5<input id="jMt5" type="file" accept=".html,.htm,.csv,text/html,text/csv"></label><label class="btn ghost">Captura<input id="jCap" type="file" accept="image/*"></label></div>
+    <p class="hint" id="jMsg">MT5: pestaña Historial → clic derecho → Informe → HTML, y súbelo aquí.</p>
+    <div id="jPrev"></div>
+    <div class="btns"><button type="button" class="btn ghost" id="jBak">Guardar copia</button><label class="btn ghost">Cargar copia<input id="jLoad" type="file" accept=".json,application/json"></label></div>
+  </section>
   </form>
   <p class="foot">Cálculo orientativo con las reglas que metes. Tus datos se guardan solo en este móvil.</p>
 </div>
@@ -209,6 +251,7 @@ section:not([hidden])>*:nth-child(2){animation-delay:.06s}section:not([hidden])>
   <button data-go="cuenta"><svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M16 12h3"/></svg>Cuenta</button>
   <button data-go="reglas"><svg viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/></svg>Reglas</button>
   <button data-go="operar"><svg viewBox="0 0 24 24"><path d="M4 18 9 12l4 3 7-9"/></svg>Operar</button>
+  <button data-go="journal"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Journal</button>
 </nav>
 
 <script src="ocr/tesseract.min.js"></script>
@@ -237,7 +280,7 @@ cfd:[
 const ACT={};for(const k in G)ACT[k]=G[k].flatMap(([g,l])=>l);
 const fillAssets=()=>{let i=0;$('asset').innerHTML=G[$('mkt').value].map(([g,l])=>`<optgroup label="${g}">`+l.map(x=>`<option value="${i++}">${x[0]}</option>`).join('')+'</optgroup>').join('')+'<option value="x">Otro…</option>'};
 fillAssets();
-const ids=['mkt','asset','size','bal','hoy','dl','ml','ddt','peak','fl','cons','tot','best','obj','mind','days','split','pdays','pdmin','pdone','pmin','pmax','cyc','usd','sl','tp'];
+const ids=['mkt','asset','size','bal','hoy','dl','ml','ddt','peak','fl','cons','tot','best','obj','mind','days','split','pdays','pdmin','pdone','pmin','pmax','cyc','ret','usd','sl','tp'];
 const ejemplo={};ids.forEach(i=>ejemplo[i]=$(i).value);
 let fase='eval',vista='hoy';
 const m=v=>(v<0?'−':'')+'$'+Math.abs(v).toLocaleString('es-ES',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -248,13 +291,38 @@ const pc=x=>Math.max(0,Math.min(100,x||0)).toFixed(1);
 const IC={shield:'<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6z"/>',flag:'<path d="M5 21V4h11l-2 4 2 4H5"/>',scale:'<path d="M12 4v16M5 8h14M7 8l-3 7h6zM17 8l-3 7h6z"/>',bars:'<path d="M5 20V10M12 20V4M19 20v-7"/>',cash:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',cal:'<rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/>'};
 const mini=(ic,t,v,s,p,red)=>`<div class="card mini"><div class="t"><svg viewBox="0 0 24 24">${IC[ic]}</svg>${t}</div><b>${v}</b><div class="s">${s}</div>${p==null?'':`<div class="bar${red?' r':''}"><span style="width:${pc(p)}%"></span></div>`}</div>`;
 
-function guardar(){try{const o={fase};ids.forEach(i=>o[i]=$(i).value);localStorage.setItem('calcFondeo2',JSON.stringify(o))}catch(e){}}
-function cargar(){try{const o=JSON.parse(localStorage.getItem('calcFondeo2')||'null');if(!o)return;if(o.mkt){$('mkt').value=o.mkt;fillAssets()}ids.forEach(i=>{if(o[i]!=null)$(i).value=o[i]});if(o.fase)fase=o.fase}catch(e){}}
+function guardar(){try{const o={fase,jon:$('jon').checked};ids.forEach(i=>o[i]=$(i).value);localStorage.setItem('calcFondeo2',JSON.stringify(o))}catch(e){}}
+function cargar(){try{const o=JSON.parse(localStorage.getItem('calcFondeo2')||'null');if(!o)return;if(o.mkt){$('mkt').value=o.mkt;fillAssets()}ids.forEach(i=>{if(o[i]!=null)$(i).value=o[i]});if(o.fase)fase=o.fase;if(o.jon!=null)$('jon').checked=o.jon}catch(e){}}
 
 function ir(v){vista=v;document.querySelectorAll('section[data-v]').forEach(s=>s.hidden=s.dataset.v!==v);document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.go===v));window.scrollTo(0,0)}
 document.querySelectorAll('[data-go]').forEach(b=>b.addEventListener('click',()=>ir(b.dataset.go)));
 
+// --- journal (2026-12-03) ---
+const JK='calcFondeoJ';let J=[];try{J=JSON.parse(localStorage.getItem(JK)||'[]')||[]}catch(e){J=[]}
+const jGuardar=()=>{try{localStorage.setItem(JK,JSON.stringify(J))}catch(e){}};
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const hoyISO=()=>iso(new Date());
+const ordJ=()=>[...J].sort((a,b)=>(a.d+(a.h||'')).localeCompare(b.d+(b.h||'')));
+const netos=()=>{const o={};J.forEach(x=>o[x.d]=(o[x.d]||0)+x.r);return o};
+const AUTO=['bal','hoy','peak','tot','best','days','pdone'];
+const r2=v=>Math.round(v*100)/100;
+function deJournal(){
+  const on=$('jon').checked&&J.length>0;
+  AUTO.forEach(i=>{$(i).readOnly=on;$(i).classList.toggle('auto',on)});
+  $('jHint').textContent=on?'Las casillas en azul salen del journal ('+J.length+' operaciones).':'Acumulado y mejor día: sin contar hoy.';
+  if(!on)return;
+  const S=n('size'),t=hoyISO(),dias=netos(),pdV=S*n('pdmin')/100;
+  let run=S,pk=S;ordJ().forEach(x=>{run+=x.r;if($('ddt').value!=='te')pk=Math.max(pk,run)});
+  if($('ddt').value==='te'){let b=S;Object.keys(dias).sort().forEach(d=>{if(d===t)return;b+=dias[d];pk=Math.max(pk,b)})}
+  const prev=Object.entries(dias).filter(([d])=>d!==t).map(e=>e[1]);
+  $('bal').value=r2(run);$('hoy').value=r2(dias[t]||0);$('peak').value=r2(pk);
+  $('tot').value=r2(prev.reduce((a,b)=>a+b,0));$('best').value=r2(Math.max(0,...prev));
+  $('days').value=Object.keys(dias).length;
+  $('pdone').value=Object.values(dias).filter(v=>v>0&&v>=pdV).length;
+}
+
 function calc(){
+  deJournal();
   const S=n('size'),B=n('bal'),H=n('hoy'),dd=$('ddt').value,ev=fase==='eval';
   $('pkL').hidden=dd==='st';
   document.querySelectorAll('.ev').forEach(x=>x.hidden=!ev);document.querySelectorAll('.fu').forEach(x=>x.hidden=ev);
@@ -264,57 +332,70 @@ function calc(){
   const usd=otro?n('usd'):A[1],un=otro?'puntos':A[2];
   $('uLt').textContent='$ por punto y '+(cfd?'lote':'contrato');$('slL').textContent='Stop ('+un+')';$('tpL').textContent='Objetivo ('+un+')';
   const uC=cfd?'lotes':'contratos',u1=cfd?'lote':'contrato';
+  const NA='No aplica',pp=v=>' ('+(+v).toLocaleString('es-ES',{maximumFractionDigits:2})+' %)';
 
   const dayLim=S*n('dl')/100,maxL=S*n('ml')/100,pk=Math.max(n('peak'),S,B);
   let suelo=S-maxL;if(dd==='ti'||dd==='te')suelo=pk-maxL;if(dd==='tl')suelo=Math.min(pk-maxL,S);
-  const margenTotal=B-suelo,sueloDia=B-H-dayLim,margenDia=B-sueloDia,margenHoy=Math.max(0,Math.min(margenDia,margenTotal));
-  const flot=S*n('fl')/100,riesgo=Math.max(0,Math.min(flot||Infinity,margenHoy));
+  const margenTotal=maxL>0?B-suelo:Infinity,sueloDia=B-H-dayLim,margenDia=dayLim>0?B-sueloDia:Infinity;
+  const margenHoy=Math.max(0,Math.min(margenDia,margenTotal)),hayM=isFinite(margenHoy);
+  const flot=S*n('fl')/100;let riesgo=Math.max(0,Math.min(flot||Infinity,margenHoy));if(!isFinite(riesgo))riesgo=0;
   const sl=n('sl'),tp=n('tp'),perC=sl*usd;
   const ctr=perC>0?(cfd?Math.floor(riesgo/perC*100)/100:Math.floor(riesgo/perC)):0;
   const ctrT=cfd?ctr.toLocaleString('es-ES',{minimumFractionDigits:2})+' '+uC:ctr+' '+(ctr===1?u1:uC);
   const c=n('cons')/100,T=n('tot'),best=n('best');
-  const maxHoy=c>0&&c<1?Math.max(best,c*T/(1-c)):Infinity;
+  const pdV=S*n('pdmin')/100,pminV=S*n('pmin')/100,pmaxV=S*n('pmax')/100,benef=Math.max(0,B-S);
+  const retQ=n('ret'),retObj=!ev&&retQ>0?(pmaxV>0?Math.min(retQ,pmaxV):retQ):0;
+  let maxHoy=c>0&&c<1?Math.max(best,c*T/(1-c)):Infinity;
+  if(isFinite(maxHoy)&&retObj>0)maxHoy=Math.max(maxHoy,c*retObj);
 
   // dial
-  const frac=dayLim>0?margenHoy/dayLim:0;
+  const base=dayLim>0?dayLim:maxL,frac=base>0&&hayM?margenHoy/base:0;
   $('arc').setAttribute('stroke-dasharray',(433.5*Math.max(0,Math.min(1,frac))).toFixed(1)+' 578');
-  $('dVal').textContent=m0(margenHoy);
+  $('dVal').textContent=hayM?m0(margenHoy):'—';
   let malo=margenTotal<=0||margenDia<=0;
   $('dPill').className='pill'+(malo?' bad':'');
-  $('dTxt').textContent=malo?(margenTotal<=0?'Cuenta en el suelo':'Límite diario alcanzado'):'límite diario '+m0(dayLim);
+  $('dTxt').textContent=malo?(margenTotal<=0?'Cuenta en el suelo':'Límite diario alcanzado'):dayLim>0?'límite diario '+m0(dayLim)+pp(n('dl')):maxL>0?'sin límite diario':'sin límites';
 
   let mins='',rows='',al='';
-  mins+=mini('shield','Pérdida máxima',m0(margenTotal),'Suelo '+m0(suelo),maxL>0?margenTotal/maxL*100:0,margenTotal<maxL*0.3);
+  mins+=mini('shield','Pérdida máxima',maxL>0?m0(margenTotal):NA,maxL>0?'Suelo '+m0(suelo):'sin regla',maxL>0?margenTotal/maxL*100:null,margenTotal<maxL*0.3);
   if(ev){
     const objV=S*n('obj')/100,hecho=T+Math.max(H,0),falta=Math.max(0,objV-hecho);
-    mins+=mini('flag','Objetivo',m0(falta),objV>0?'falta de '+m0(objV):'sin objetivo',objV>0?hecho/objV*100:100);
+    mins+=mini('flag','Objetivo',objV>0?m0(falta):NA,objV>0?'falta de '+m0(objV)+pp(n('obj')):'sin objetivo',objV>0?hecho/objV*100:null);
     const totNeed=c>0?Math.max(objV,best/c):objV,dRest=Math.max(0,n('mind')-n('days'));
-    rows+=row('Saldo meta',m(S+objV));
-    if(c>0)rows+=row('Beneficio total necesario',m(totNeed));
-    if(c>0)rows+=row('Días mínimos por consistencia',Math.ceil(1/c));
-    if(n('mind')>0)rows+=row('Días mínimos que faltan',dRest);
-    if(falta<=0&&dRest===0)al='<div class="alert ok">Objetivo cumplido con estos números.</div>';
+    if(objV>0)rows+=row('Saldo meta',m(S+objV));
+    rows+=row('Consistencia',c>0?'beneficio total '+m0(totNeed)+' · mín. '+Math.ceil(1/c)+' días':NA);
+    rows+=row('Días mínimos',n('mind')>0?n('days')+' de '+n('mind')+(dRest?' · faltan '+dRest:' ✓'):NA);
+    if(objV>0&&falta<=0&&dRest===0)al='<div class="alert ok">Objetivo cumplido con estos números.</div>';
   }else{
-    const pdV=S*n('pdmin')/100,pminV=S*n('pmin')/100,pmaxV=S*n('pmax')/100,benef=Math.max(0,B-S);
-    const okDias=n('pdone')>=n('pdays'),retirable=benef>=pminV&&okDias?(pmaxV>0?Math.min(benef,pmaxV):benef):0;
-    mins+=mini('cash','Te llega',m0(retirable*n('split')/100),retirable?'si retiras ya':'aún no puedes',pminV>0?benef/pminV*100:100);
-    rows+=row('Días rentables',n('pdone')+' de '+n('pdays')+' (desde '+m0(pdV)+')');
-    rows+=row('Mínimo para retirar',m(pminV));
-    rows+=row('Retiro máximo',pmaxV>0?m(pmaxV):'Sin tope');
+    const okDias=n('pdays')<=0||n('pdone')>=n('pdays');
+    const retirable=benef>=pminV&&okDias&&benef>0?(pmaxV>0?Math.min(benef,pmaxV):benef):0;
+    mins+=mini('cash','Te llega',m0(retirable*n('split')/100),retirable?'si retiras ya':'aún no puedes',retObj>0?benef/retObj*100:pminV>0?benef/pminV*100:null);
+    if(retQ>0){
+      rows+=row('Quieres retirar',m0(retObj)+(pmaxV>0&&retQ>pmaxV?' (tope de la cuenta)':''));
+      rows+=row('Te falta para eso',m0(Math.max(0,retObj-benef)));
+      if(c>0)rows+=row('Consistencia '+n('cons')+' %','máx. '+m0(c*retObj)+' al día · mín. '+Math.ceil(1/c)+' días');
+    }else rows+=row('Consistencia',c>0?n('cons')+' %':NA);
+    rows+=row('Días rentables',n('pdays')>0?n('pdone')+' de '+n('pdays')+(pdV>0?' (desde '+m0(pdV)+')':''):NA);
+    rows+=row('Mínimo para retirar',pminV>0?m(pminV)+pp(n('pmin')):NA);
+    rows+=row('Retiro máximo',pmaxV>0?m0(pmaxV)+pp(n('pmax')):'Sin tope');
     rows+=row('Ciclo',n('cyc')>0?n('cyc')+' días':'Cuando quieras');
     if(retirable)rows+=row('Saldo tras retirar',m(B-retirable));
+    if(pmaxV>0&&retQ>pmaxV)al='<div class="alert bad">Esta cuenta deja retirar como máximo '+m0(pmaxV)+'. Calculo con esa cifra.</div>';
   }
-  mins+=mini('scale','Consistencia',isFinite(maxHoy)?m0(Math.max(0,maxHoy)):'—',isFinite(maxHoy)?'máximo a ganar hoy':'sin regla',isFinite(maxHoy)&&maxHoy>0?Math.max(H,0)/maxHoy*100:null,H>maxHoy);
+  mins+=mini('scale','Consistencia',isFinite(maxHoy)?m0(Math.max(0,maxHoy)):NA,isFinite(maxHoy)?'máximo a ganar hoy':'sin regla',isFinite(maxHoy)&&maxHoy>0?Math.max(H,0)/maxHoy*100:null,H>maxHoy);
   mins+=mini('bars','Puedes abrir',ctrT.split(' ')[0]+' <small>'+ctrT.split(' ')[1]+'</small>','stop '+sl+' '+un,null);
-  rows=row('Límite diario',m(dayLim)+' · no bajes de '+m0(sueloDia))+row('Riesgo por operación',m(riesgo))+rows;
 
   if(margenTotal<=0)al='<div class="alert bad">Cuenta por debajo del suelo de pérdida máxima.</div>';
   else if(margenDia<=0)al='<div class="alert bad">Límite diario alcanzado: hoy no operes más.</div>';
-  else if(ctr===0&&sl>0)al='<div class="alert bad">Con este stop no cabe ni '+(cfd?'0,01 lotes':'un contrato')+'. Baja el stop o el tamaño.</div>';
+  else if(ctr===0&&sl>0&&riesgo>0)al='<div class="alert bad">Con este stop no cabe ni '+(cfd?'0,01 lotes':'un contrato')+'. Baja el stop o el tamaño.</div>';
   else if(isFinite(maxHoy)&&H>maxHoy)al='<div class="alert bad">Hoy ya pasas el máximo de consistencia.</div>';
   const LIM='<svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg>';
   const lr=(c,a,b,s2,red)=>`<div class="limr" style="--c:${c}"><span><i></i>${a}</span><b class="${red?'r':''}">${b}<small>${s2}</small></b></div>`;
-  $('lims').innerHTML=`<h3>${LIM}Tus límites</h3>`+lr('#ff5a5f','No bajes hoy de',m(sueloDia),'límite diario '+m0(dayLim),margenDia<dayLim*0.3)+lr('#ff9f43','Nunca bajes de',m(suelo),'pérdida máxima '+m0(maxL)+(dd==='st'?' · fija':' · trailing'),margenTotal<maxL*0.3)+lr('#5aa9ff','Máximo por operación',m(riesgo),flot?'regla '+m0(flot):'margen del día',false)+(isFinite(maxHoy)?lr('#f5c518','No ganes hoy más de',m(Math.max(0,maxHoy)),'consistencia '+n('cons')+' %',H>maxHoy):'');
+  $('lims').innerHTML=`<h3>${LIM}Tus límites</h3>`
+    +(dayLim>0?lr('#ff5a5f','No bajes hoy de',m(sueloDia),'límite diario '+m0(dayLim)+pp(n('dl'))+' · quedan '+m0(Math.max(0,margenDia)),margenDia<dayLim*0.3):lr('#ff5a5f','Límite diario',NA,'esta cuenta no tiene'))
+    +(maxL>0?lr('#ff9f43','Nunca bajes de',m(suelo),'pérdida máx. '+m0(maxL)+pp(n('ml'))+(dd==='st'?' · fija':' · trailing')+' · quedan '+m0(Math.max(0,margenTotal)),margenTotal<maxL*0.3):lr('#ff9f43','Pérdida máxima',NA,'esta cuenta no tiene'))
+    +lr('#5aa9ff','Máximo por operación',riesgo>0?m(riesgo):NA,flot?'regla '+m0(flot)+pp(n('fl')):'regla por operación: no aplica',false)
+    +(isFinite(maxHoy)?lr('#f5c518','No ganes hoy más de',m(Math.max(0,maxHoy)),'consistencia '+n('cons')+' %'+(retObj>0?' de '+m0(retObj):'')+' · hoy llevas '+m0(H),H>maxHoy):lr('#f5c518','Consistencia',NA,'sin regla'));
   $('minis').innerHTML=mins;$('rows').innerHTML=rows;$('al').innerHTML=al;
 
   // operar
@@ -322,8 +403,35 @@ function calc(){
   $('oPill').className='pill'+(ctr===0?' bad':'');
   $('oTxt').textContent=perC>0?m(perC)+' por '+u1+(cfd?' (1,00)':''):'pon el stop';
   $('oRows').innerHTML=row('Riesgo máximo por operación',m(riesgo))+row('Pérdida si toca el stop',m(ctr*perC))+row('Ganancia si llega al objetivo',m(ctr*tp*usd))+row('Relación',sl>0?'1 : '+(tp/sl).toLocaleString('es-ES',{maximumFractionDigits:2}):'—');
-  guardar();
+  guardar();pintarJ();
 }
+
+let mes=hoyISO().slice(0,7),sel=null,pend=[];
+function pintarJ(){
+  const S=n('size'),ops=ordJ(),dias=netos();
+  const g=ops.filter(x=>x.r>0),p=ops.filter(x=>x.r<0),gs=g.reduce((a,x)=>a+x.r,0),ps=-p.reduce((a,x)=>a+x.r,0),net=gs-ps;
+  const cel=(t,v,cl)=>`<div><small>${t}</small><b class="${cl||''}">${v}</b></div>`;
+  $('jSum').innerHTML=cel('Ops',ops.length)+cel('Winrate',ops.length?Math.round(g.length/ops.length*100)+' %':'—')+cel('PF',ps>0?(gs/ps).toFixed(2):g.length?'∞':'—')+cel('Neto',m0(net),net>=0?'verde':'rojo');
+  // curva
+  const pts=[S];ops.forEach(x=>pts.push(pts[pts.length-1]+x.r));
+  const lo=Math.min(...pts),hi=Math.max(...pts),rg=hi-lo||1,W=300,Hh=130,X=i=>pts.length>1?i/(pts.length-1)*W:W/2,Y=v=>Hh-8-(v-lo)/rg*(Hh-16);
+  const ln=pts.map((v,i)=>X(i).toFixed(1)+','+Y(v).toFixed(1)).join(' ');
+  $('curva').innerHTML=`<defs><linearGradient id="ca" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f5c518" stop-opacity=".35"/><stop offset="1" stop-color="#f5c518" stop-opacity="0"/></linearGradient></defs><line x1="0" x2="${W}" y1="${Y(S).toFixed(1)}" y2="${Y(S).toFixed(1)}" stroke="rgba(124,196,255,.5)" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>`+(pts.length>1?`<polygon points="0,${Hh} ${ln} ${W},${Hh}" fill="url(#ca)"/><polyline points="${ln}" fill="none" stroke="#f5c518" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/>`:`<text x="150" y="70" text-anchor="middle" fill="#8a93a6" font-size="12">Añade operaciones para ver tu curva</text>`);
+  // calendario
+  const [y,mo]=mes.split('-').map(Number),d1=new Date(y,mo-1,1),nd=new Date(y,mo,0).getDate(),off=(d1.getDay()+6)%7,t=hoyISO();
+  $('mTit').textContent=d1.toLocaleDateString('es-ES',{month:'long',year:'numeric'});
+  let h=['L','M','X','J','V','S','D'].map(x=>`<span>${x}</span>`).join('')+'<i></i>'.repeat(off);
+  for(let d=1;d<=nd;d++){const k=mes+'-'+String(d).padStart(2,'0'),v=dias[k];
+    h+=`<button type="button" data-d="${k}" class="${v>0?'p':v<0?'n':''}${k===t?' hoy':''}${k===sel?' sel':''}">${d}${v!=null?`<small>${Math.abs(v)>=1000?(v/1000).toFixed(1)+'k':Math.round(v)}</small>`:''}</button>`}
+  $('cal').innerHTML=h;
+  const mt=Object.entries(dias).filter(([k])=>k.startsWith(mes)).reduce((a,e)=>a+e[1],0);
+  if(sel){const lo2=ops.filter(x=>x.d===sel);
+    $('dia').innerHTML=`<div class="row"><span>${new Date(sel+'T12:00').toLocaleDateString('es-ES',{weekday:'long',day:'numeric',month:'long'})}</span><span class="${(dias[sel]||0)>=0?'verde':'rojo'}">${m(dias[sel]||0)}</span></div>`+(lo2.length?lo2.map(x=>`<div class="row"><span>${[x.h,x.s,x.l,x.n].filter(Boolean).join(' · ')||'Operación'}</span><span><b class="${x.r>=0?'verde':'rojo'}">${m(x.r)}</b><button type="button" class="del" data-del="${x.id}" aria-label="Borrar">×</button></span></div>`).join(''):'<p class="hint">Sin operaciones este día.</p>');
+  }else $('dia').innerHTML=`<p class="hint">Mes: <b class="${mt>=0?'verde':'rojo'}">${m(mt)}</b>. Pincha un día para ver sus operaciones.</p>`;
+}
+const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+const clave=x=>[x.d,x.h,x.s,x.r].join('|');
+function anadir(lista){const ya=new Set(J.map(clave));let k=0;lista.forEach(x=>{if(!x.d||!isFinite(x.r))return;if(ya.has(clave(x)))return;ya.add(clave(x));J.push({id:nid(),...x});k++});jGuardar();return k}
 
 // --- lector de capturas ---
 const num=s=>parseFloat(String(s).replace(/[,](?=\d{3}\b)/g,'').replace(',','.'));
@@ -364,18 +472,70 @@ async function preparar(file){
   const inv=s/(q.length/4)<128;for(let i=0;i<q.length;i+=4){let g=0.3*q[i]+0.59*q[i+1]+0.11*q[i+2];if(inv)g=255-g;g=g<150?0:255;q[i]=q[i+1]=q[i+2]=g}
   x.putImageData(d,0,0);return c}finally{URL.revokeObjectURL(url)}
 }
+async function leer(file,st){
+  if(!window.Tesseract)throw new Error('no se pudo cargar el lector');
+  st.textContent='Preparando el lector…';
+  const base=new URL('ocr/',location.href).href;
+  const w=await Tesseract.createWorker('eng.wasm?l',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base,workerBlobURL:false,cacheMethod:'none',logger:x=>{st.textContent=(x.status==='recognizing text'?'Leyendo la captura… ':'Preparando el lector… ')+Math.round((x.progress||0)*100)+' %'}});
+  await w.setParameters({tessedit_pageseg_mode:'6'});
+  let img;try{img=await preparar(file)}catch(e){img=file}
+  const r=await w.recognize(img);await w.terminate();return r.data.text;
+}
+// --- importar operaciones ---
+async function texto(file){const b=new Uint8Array(await file.arrayBuffer());let e='utf-8';
+  if(b[0]===0xFF&&b[1]===0xFE)e='utf-16le';else if(b[0]===0xFE&&b[1]===0xFF)e='utf-16be';else if(b.length>3&&b[1]===0&&b[3]===0)e='utf-16le';
+  return new TextDecoder(e).decode(b)}
+const RXD=/^(\d{4})[.\-/](\d{2})[.\-/](\d{2})[ T]+(\d{2}:\d{2})/;
+const aNum=v=>{const t=String(v).replace(/[\s $]/g,'');if(!/^[-+−]?\d[\d.,]*$/.test(t))return NaN;return num(t.replace('−','-'))};
+function deFila(c,csv){
+  const ds=c.map((v,i)=>RXD.test(v)?i:-1).filter(i=>i>=0),ti=c.findIndex(v=>/^(buy|sell|compra|venta)$/i.test(v));
+  if(csv?ds.length<1:(ds.length<2||ti<1))return null;
+  const dc=ds[ds.length-1],nums=c.slice(dc+1).map(aNum).filter(isFinite);if(!nums.length)return null;
+  const r=!csv&&nums.length>=4?nums.slice(-3).reduce((a,b)=>a+b,0):nums[nums.length-1];
+  const q=c[dc].match(RXD);
+  return {d:q[1]+'-'+q[2]+'-'+q[3],h:q[4],s:ti>0?c[ti-1]:'',l:ti>=0?c[ti].toLowerCase():'',r:r2(r)}}
+function deInforme(t){
+  const out=[];
+  if(/<t[dr][\s>]/i.test(t)){let sec='';
+    new DOMParser().parseFromString(t,'text/html').querySelectorAll('tr').forEach(tr=>{
+      const c=[...tr.children].map(x=>x.textContent.trim()),ne=c.filter(Boolean);
+      if(ne.length===1){sec=ne[0].toLowerCase();return}
+      if(/order|orden|deal|transac|oferta/.test(sec))return;
+      const o=deFila(c,false);if(o)out.push(o)})}
+  else t.split(/\r?\n/).forEach(l=>{const o=deFila(l.split(/[;,\t]/).map(x=>x.trim().replace(/^"|"$/g,'')),true);if(o)out.push(o)});
+  return out}
+function deCaptura(t){
+  const L=t.split(/\n+/).map(s=>s.trim()).filter(Boolean),out=[],fd=$('jd').value||hoyISO();
+  L.forEach((l,i)=>{const s=l.match(/([a-z0-9.#_]{2,})[ ,]+(buy|sell)\b/i);if(!s)return;
+    const blk=[l,L[i+1]||'',L[i+2]||''].join(' '),dt=blk.match(/(\d{4})[.\-/](\d{2})[.\-/](\d{2})\s+(\d{2}:\d{2})/);
+    const pr=l.match(/([-−]?\s?\d[\d ]*[.,]\d{2})\s*$/);if(!pr)return;
+    out.push({d:dt?dt[1]+'-'+dt[2]+'-'+dt[3]:fd,h:dt?dt[4]:'',s:s[1].toUpperCase(),l:s[2].toLowerCase(),r:r2(aNum(pr[1]))})});
+  return out.filter(x=>isFinite(x.r))}
+function verPend(){
+  $('jPrev').innerHTML=pend.length?`<div class="card list">${pend.map(x=>row([x.d,x.h,x.s,x.l].filter(Boolean).join(' · '),`<b class="${x.r>=0?'verde':'rojo'}">${m(x.r)}</b>`)).join('')}<div class="btns"><button type="button" class="btn ghost" id="jNo">Descartar</button><button type="button" class="btn gold" id="jOk">Guardar ${pend.length}</button></div></div>`:''}
+$('jPrev').addEventListener('click',e=>{if(e.target.id==='jOk'){const k=anadir(pend);$('jMsg').textContent='Guardé '+k+' operaciones'+(pend.length-k?' ('+(pend.length-k)+' ya estaban)':'')+'.';pend=[];verPend();calc()}else if(e.target.id==='jNo'){pend=[];verPend();$('jMsg').textContent='Descartado.'}});
+$('jMt5').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{pend=deInforme(await texto(f));$('jMsg').textContent=pend.length?'Encontré '+pend.length+' operaciones. Revisa y guarda.':'No encontré operaciones en ese archivo. Usa el informe HTML de MT5.';verPend()}catch(err){$('jMsg').textContent='No pude leer el archivo.'}});
+$('jCap').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{pend=deCaptura(await leer(f,$('jMsg')));$('jMsg').textContent=pend.length?'Leí '+pend.length+' operaciones. Revisa las cifras antes de guardar.':'No encontré operaciones. Prueba con una captura del historial más nítida.';verPend()}catch(err){$('jMsg').textContent='No pude leer la imagen ('+(err&&err.message||err)+').'}});
+$('jAdd').onclick=()=>{const r=parseFloat($('jr').value);if(!isFinite(r)){$('jr').focus();return}
+  const d=$('jd').value||hoyISO();anadir([{d,h:$('jh').value,s:$('js').value.trim().toUpperCase(),r:r2(r),n:$('jn').value.trim()}]);
+  $('jr').value='';$('jn').value='';sel=d;mes=d.slice(0,7);$('jMsg').textContent='Añadida.';calc()};
+$('cal').addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;sel=sel===b.dataset.d?null:b.dataset.d;if(sel)$('jd').value=sel;pintarJ()});
+$('dia').addEventListener('click',e=>{const b=e.target.closest('[data-del]');if(!b)return;J=J.filter(x=>x.id!==b.dataset.del);jGuardar();calc()});
+const mover=k=>{const[y,mo]=mes.split('-').map(Number),d=new Date(y,mo-1+k,1);mes=iso(d).slice(0,7);sel=null;pintarJ()};
+$('mPrev').onclick=()=>mover(-1);$('mNext').onclick=()=>mover(1);
+$('jBak').onclick=()=>{const o={app:'calculadora-fondeo',v:1,calc:JSON.parse(localStorage.getItem('calcFondeo2')||'{}'),journal:J};
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(o)],{type:'application/json'}));a.download='fondeo-copia-'+hoyISO()+'.json';document.body.appendChild(a);a.click();a.remove();$('jMsg').textContent='Copia descargada.'};
+$('jLoad').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const o=JSON.parse(await f.text());if(!Array.isArray(o.journal))throw 0;J=o.journal;jGuardar();if(o.calc){localStorage.setItem('calcFondeo2',JSON.stringify(o.calc));cargar()}$('jMsg').textContent='Copia cargada: '+J.length+' operaciones.';calc()}catch(err){$('jMsg').textContent='Ese archivo no es una copia válida.'}});
+$('jd').value=hoyISO();
+
 $('cap').addEventListener('change',async e=>{
   const file=e.target.files[0];if(!file)return;
   const st=$('ocrS');
-  if(!window.Tesseract){st.textContent='No se pudo cargar el lector.';return}
-  st.textContent='Preparando el lector…';
   try{
-    const base=new URL('ocr/',location.href).href;
-    const w=await Tesseract.createWorker('eng.wasm?l',1,{workerPath:base+'worker.min.js',corePath:base,langPath:base,workerBlobURL:false,cacheMethod:'none',logger:x=>{st.textContent=(x.status==='recognizing text'?'Leyendo la captura… ':'Preparando el lector… ')+Math.round((x.progress||0)*100)+' %'}});
-    await w.setParameters({tessedit_pageseg_mode:'6'});
-    let img;try{img=await preparar(file)}catch(e){img=file}
-    const r=await w.recognize(img);await w.terminate();
-    const o=interpretar(r.data.text);
+    const o=interpretar(await leer(file,st));
     document.querySelectorAll('.got').forEach(x=>x.classList.remove('got'));
     const k=Object.keys(o);k.forEach(id=>{$(id).value=o[id];$(id).classList.add('got')});
     if(o.obj===0||o.pdays!=null||o.pmax!=null||o.cyc!=null)fase=o.obj>0?'eval':'fund';
@@ -394,7 +554,7 @@ $('ex2').onclick=()=>{$('mkt').value='cfd';fillAssets();ids.forEach(i=>{if(i!=='
 let armado=0;
 $('borrar').onclick=()=>{const b=$('borrar');
   if(!armado){armado=1;b.textContent='Pulsa otra vez para borrarlo todo';setTimeout(()=>{armado=0;b.textContent='Borrar todos mis datos'},4000);return}
-  armado=0;try{localStorage.removeItem('calcFondeo2');localStorage.removeItem('calcFondeo')}catch(e){}
+  armado=0;try{localStorage.removeItem('calcFondeo2');localStorage.removeItem('calcFondeo');localStorage.removeItem(JK)}catch(e){}J=[];sel=null;
   $('mkt').value='fut';fillAssets();
   ids.forEach(i=>{const el=$(i);if(el.tagName==='SELECT')el.selectedIndex=0;else el.value=0});
   document.querySelectorAll('.got').forEach(x=>x.classList.remove('got'));
