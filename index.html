@@ -61,10 +61,11 @@ header small{display:block;color:var(--mut);font-size:13px;font-weight:400}
 .lim h3 svg{width:16px;height:16px;stroke:var(--red);fill:none;stroke-width:2}
 .limr{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid rgba(255,90,95,.18)}
 .limr:first-of-type{border-top:0}
-.limr span{color:var(--mut);font-size:13.5px}
-.limr b{font:600 19px Inter,sans-serif;white-space:nowrap;color:#fff}
-.limr b.r{color:var(--red)}
-.limr small{display:block;color:var(--mut);font-size:12px;font-weight:400;text-align:right}
+.limr>span{display:flex;align-items:center;gap:9px;color:var(--ink);font-size:14px}
+.limr>span i{width:9px;height:9px;border-radius:50%;flex:none;background:var(--c);box-shadow:0 0 8px var(--c)}
+.limr b{display:flex;flex-direction:column;align-items:flex-end;font:600 19px/1.2 Inter,sans-serif;white-space:nowrap;color:var(--c)}
+.limr b.r{text-shadow:0 0 12px var(--c)}
+.limr small{color:var(--mut);font-size:12px;font-weight:400}
 .bar.r span{background:linear-gradient(90deg,#b8323a,var(--red))}
 .wide{grid-column:1/-1}
 .list{margin-top:10px}
@@ -275,8 +276,8 @@ function calc(){
   else if(ctr===0&&sl>0)al='<div class="alert bad">Con este stop no cabe ni '+(cfd?'0,01 lotes':'un contrato')+'. Baja el stop o el tamaño.</div>';
   else if(isFinite(maxHoy)&&H>maxHoy)al='<div class="alert bad">Hoy ya pasas el máximo de consistencia.</div>';
   const LIM='<svg viewBox="0 0 24 24"><path d="M12 3 2 20h20zM12 10v4M12 17v.5"/></svg>';
-  const lr=(a,b,s2,red)=>`<div class="limr"><span>${a}</span><b class="${red?'r':''}">${b}<small>${s2}</small></b></div>`;
-  $('lims').innerHTML=`<h3>${LIM}Tus límites</h3>`+lr('No bajes hoy de',m(sueloDia),'límite diario '+m0(dayLim),margenDia<dayLim*0.3)+lr('Nunca bajes de',m(suelo),'pérdida máxima '+m0(maxL)+(dd==='st'?' · fija':' · trailing'),margenTotal<maxL*0.3)+lr('Máximo por operación',m(riesgo),flot?'regla '+m0(flot):'margen del día',false)+(isFinite(maxHoy)?lr('No ganes hoy más de',m(Math.max(0,maxHoy)),'consistencia '+n('cons')+' %',H>maxHoy):'');
+  const lr=(c,a,b,s2,red)=>`<div class="limr" style="--c:${c}"><span><i></i>${a}</span><b class="${red?'r':''}">${b}<small>${s2}</small></b></div>`;
+  $('lims').innerHTML=`<h3>${LIM}Tus límites</h3>`+lr('#ff5a5f','No bajes hoy de',m(sueloDia),'límite diario '+m0(dayLim),margenDia<dayLim*0.3)+lr('#ff9f43','Nunca bajes de',m(suelo),'pérdida máxima '+m0(maxL)+(dd==='st'?' · fija':' · trailing'),margenTotal<maxL*0.3)+lr('#5aa9ff','Máximo por operación',m(riesgo),flot?'regla '+m0(flot):'margen del día',false)+(isFinite(maxHoy)?lr('#f5c518','No ganes hoy más de',m(Math.max(0,maxHoy)),'consistencia '+n('cons')+' %',H>maxHoy):'');
   $('minis').innerHTML=mins;$('rows').innerHTML=rows;$('al').innerHTML=al;
 
   // operar
