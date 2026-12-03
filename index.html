@@ -105,7 +105,7 @@ nav button[aria-current=true]{color:var(--gold);background:rgba(245,197,24,.08)}
 @keyframes brillo{to{background-position:-200% 0}}
 .raya{display:block;width:150px;height:2px;margin-top:8px;border-radius:2px;background:linear-gradient(90deg,var(--blue),var(--gold));box-shadow:0 0 10px var(--blue);animation:raya 3s ease-in-out infinite alternate}
 @keyframes raya{from{transform:scaleX(.25);opacity:.6}to{transform:scaleX(1);opacity:1}}
-#sub{margin:8px 0 0;color:var(--mut);font-size:13px}
+#sub{margin:9px 0 0;color:var(--mut);font-size:13px;font-style:italic}
 @keyframes aparece{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 section:not([hidden])>*{animation:aparece .5s both}
 section:not([hidden])>*:nth-child(2){animation-delay:.06s}section:not([hidden])>*:nth-child(3){animation-delay:.12s}section:not([hidden])>*:nth-child(4){animation-delay:.18s}
@@ -123,7 +123,7 @@ section:not([hidden])>*:nth-child(2){animation-delay:.06s}section:not([hidden])>
     <h1>Calculadora</h1>
     <small class="sub2">de fondeo</small>
     <i class="raya"></i>
-    <p id="sub">Prueba · Futuros</p>
+    <p id="sub">Primero protege la cuenta; el beneficio viene después.</p>
   </header>
 
   <div class="seg" role="group" aria-label="Fase"><button id="tEval" aria-pressed="true">Prueba</button><button id="tFund" aria-pressed="false">Fondeada</button></div>
@@ -263,7 +263,6 @@ function calc(){
   $('uL').hidden=!otro;
   const usd=otro?n('usd'):A[1],un=otro?'puntos':A[2];
   $('uLt').textContent='$ por punto y '+(cfd?'lote':'contrato');$('slL').textContent='Stop ('+un+')';$('tpL').textContent='Objetivo ('+un+')';
-  $('sub').textContent=(ev?'Prueba':'Fondeada')+' · '+(cfd?'CFD':'Futuros')+' · '+(otro?'otro activo':A[0].split(' ·')[0].split(' /')[0]);
   const uC=cfd?'lotes':'contratos',u1=cfd?'lote':'contrato';
 
   const dayLim=S*n('dl')/100,maxL=S*n('ml')/100,pk=Math.max(n('peak'),S,B);
